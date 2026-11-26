@@ -1,0 +1,137 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.loading {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px 24px;
+}
+.titleBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.titleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+.titleRow h1 {
+  overflow-wrap: anywhere;
+}
+.back {
+  font-size: 0.95rem;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.flash {
+  padding: 10px 14px;
+  background: var(--ok-soft);
+  border-left: 3px solid var(--ok);
+}
+.warning {
+  padding: 10px 14px;
+  background: var(--warn-soft);
+  border-left: 3px solid var(--warn);
+}
+
+.result {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 22px;
+  align-items: start;
+}
+
+.detail {
+  width: 100%;
+  font-size: 0.875rem;
+  color: var(--ink-2);
+}
+.detail summary {
+  cursor: pointer;
+}
+.detail code {
+  display: block;
+  margin-top: 6px;
+  padding: 8px 10px;
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+
+.lower {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+  gap: 22px;
+  align-items: start;
+}
+.part {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.partBody {
+  display: flex;
+  gap: 16px;
+  padding: 14px;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+}
+.iso {
+  width: 140px;
+  height: 105px;
+  object-fit: contain;
+  background: var(--white);
+  border: 1px solid var(--rule-soft);
+  flex: none;
+}
+.partFacts {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.partFacts dt {
+  font-size: 0.8rem;
+  color: var(--ink-2);
+}
+.partFacts dd {
+  overflow-wrap: anywhere;
+}
+.dialogError {
+  margin-top: 8px;
+  color: var(--error);
+}
+
+@media (max-width: 980px) {
+  .result,
+  .lower {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 520px) {
+  .partBody {
+    flex-direction: column;
+  }
+  .actions {
+    width: 100%;
+  }
+  .actions > * {
+    flex: 1;
+  }
+}

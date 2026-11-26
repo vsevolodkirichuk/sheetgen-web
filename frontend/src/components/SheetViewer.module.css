@@ -1,0 +1,83 @@
+.viewer {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--rule);
+  background: var(--surface);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--rule);
+}
+.zoom {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.zoomValue {
+  min-width: 88px;
+  text-align: center;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.layers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.layer {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.layer input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--ink);
+}
+
+.canvas {
+  overflow: auto;
+  max-height: 78vh;
+  padding: 12px;
+  background: var(--bg);
+}
+.canvas:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: -3px;
+}
+.sheet {
+  margin: 0 auto;
+  background: var(--white);
+  box-shadow: 0 0 0 1px var(--rule);
+}
+.img {
+  width: 100%;
+  height: auto;
+}
+.svg :global(svg) {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.svg:global(.hide-visible) :global(.l-visible),
+.svg:global(.hide-hidden) :global(.l-hidden),
+.svg:global(.hide-center) :global(.l-center),
+.svg:global(.hide-dims) :global(.l-dims),
+.svg:global(.hide-hatch) :global(.l-hatch) {
+  display: none;
+}

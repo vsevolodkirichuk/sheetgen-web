@@ -1,0 +1,30 @@
+.toolbar {
+  display: grid;
+  grid-template-columns: minmax(220px, 2fr) minmax(240px, 1.6fr) minmax(150px, 1fr) minmax(
+      170px,
+      1fr
+    ) auto;
+  gap: 16px;
+  align-items: end;
+  padding: 16px;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+}
+.reset {
+  padding-bottom: 4px;
+}
+
+@media (max-width: 1100px) {
+  .toolbar {
+    grid-template-columns: 1fr 1fr;
+  }
+  .search,
+  .standard {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 560px) {
+  .toolbar {
+    grid-template-columns: 1fr;
+  }
+}

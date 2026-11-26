@@ -1,0 +1,75 @@
+.fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.legend {
+  padding: 0;
+  margin-bottom: 6px;
+  font-weight: 500;
+  font-size: 0.95rem;
+}
+
+.group {
+  display: flex;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--white);
+  overflow: hidden;
+}
+.invalid {
+  border-color: var(--error);
+}
+.item {
+  flex: 1 1 0;
+  display: flex;
+  min-width: 0;
+}
+.item + .item {
+  border-left: 1.5px solid var(--ink);
+}
+
+.input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.option {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 4px 10px;
+  font-weight: 500;
+  font-size: 0.95rem;
+  text-align: center;
+  cursor: pointer;
+}
+.input:checked + .option {
+  background: var(--ink);
+  color: var(--surface);
+}
+.input:focus-visible + .option {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+}
+.input:disabled + .option {
+  color: var(--rule);
+  cursor: not-allowed;
+  text-decoration: line-through;
+}
+
+.hint {
+  font-size: 0.875rem;
+  color: var(--ink-2);
+}
+.error {
+  font-size: 0.875rem;
+  color: var(--error);
+}

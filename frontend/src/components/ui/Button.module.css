@@ -1,0 +1,91 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1.5px solid transparent;
+  border-radius: var(--radius);
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease;
+}
+.md {
+  min-height: 44px;
+  padding: 0 20px;
+  font-size: 0.975rem;
+}
+.sm {
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 0.9rem;
+}
+.block {
+  width: 100%;
+}
+
+.primary {
+  background: var(--accent);
+  color: var(--white);
+}
+.primary:hover {
+  background: var(--accent-ink);
+  color: var(--white);
+}
+.secondary {
+  background: transparent;
+  color: var(--ink);
+  border-color: var(--ink);
+}
+.secondary:hover {
+  background: var(--ink);
+  color: var(--surface);
+}
+.ghost {
+  background: transparent;
+  color: var(--ink);
+  border-color: transparent;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ghost:hover {
+  color: var(--accent-ink);
+}
+.danger {
+  background: transparent;
+  color: var(--error);
+  border-color: var(--error);
+}
+.danger:hover {
+  background: var(--error);
+  color: var(--white);
+}
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.button[aria-busy='true'] {
+  cursor: progress;
+  opacity: 0.85;
+}
+
+.spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

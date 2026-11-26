@@ -1,0 +1,43 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 9px 2px 8px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.ok {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+.error {
+  background: var(--error-soft);
+  color: var(--error);
+}
+.queued {
+  background: var(--rule-soft);
+  color: var(--ink-2);
+}
+.running {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+.running .dot {
+  animation: pulse 0.9s ease-in-out infinite alternate;
+}
+@keyframes pulse {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.25;
+  }
+}

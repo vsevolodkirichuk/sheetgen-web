@@ -1,10 +1,11 @@
-# Публикация лендинга (каталог landing/) на GitHub Pages при каждом пуше в main.
-name: Deploy landing to GitHub Pages
+# Сборка и публикация на GitHub Pages при каждом пуше в main:
+#   /sheetgen-web/      — лендинг (landing/, этап 2)
+#   /sheetgen-web/app/  — приложение (frontend/, этап 3)
+name: Deploy to GitHub Pages
 
 on:
   push:
     branches: [main]
-    paths: ["landing/**", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:
@@ -17,16 +18,43 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  build:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+        env:
+          BASE_PATH: /sheetgen-web/app/
+      - name: Собрать сайт
+        working-directory: .
+        run: |
+          mkdir -p _site
+          cp -r landing/. _site/
+          cp -r frontend/dist _site/app
+          # прямые ссылки на страницы приложения (/app/drawings/…) отдаёт 404.html
+          cp frontend/dist/index.html _site/404.html
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
   deploy:
-    runs-on: ubuntu-latest
+    needs: build
+    runs-on: ubuntu-24.04
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: landing
       - id: deployment
         uses: actions/deploy-pages@v4

@@ -1,0 +1,63 @@
+.box {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 28px clamp(18px, 3vw, 32px);
+  background: var(--surface);
+  border: 1px solid var(--rule);
+}
+.title {
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
+.steps {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 0;
+}
+.steps li {
+  position: relative;
+  flex: 1 1 120px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-right: 12px;
+  font-size: 0.9rem;
+  color: var(--ink-2);
+}
+.marker {
+  position: relative;
+  width: 100%;
+  height: 4px;
+  background: var(--rule-soft);
+}
+.done .marker {
+  background: var(--ink);
+}
+.done {
+  color: var(--ink);
+}
+.current {
+  color: var(--ink);
+  font-weight: 600;
+}
+.current .marker {
+  background: linear-gradient(90deg, var(--accent) 0 50%, var(--rule-soft) 50% 100%);
+  background-size: 200% 100%;
+  animation: run 1.1s linear infinite;
+}
+@keyframes run {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+.note {
+  font-size: 0.9rem;
+  color: var(--ink-2);
+}

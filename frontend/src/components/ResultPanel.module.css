@@ -1,0 +1,63 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+}
+.facts > div {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--rule-soft);
+}
+.facts > div:nth-child(odd) {
+  border-right: 1px solid var(--rule-soft);
+}
+.facts > div:nth-last-child(-n + 2) {
+  border-bottom: 0;
+}
+.facts dt {
+  font-size: 0.8rem;
+  color: var(--ink-2);
+}
+.facts dd {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.notes {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.notes li {
+  padding: 10px 12px;
+  background: var(--warn-soft);
+  border-left: 3px solid var(--warn);
+  font-size: 0.9rem;
+}
+
+.downloads {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.download {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.why {
+  font-size: 0.85rem;
+  color: var(--ink-2);
+}
+.message {
+  font-size: 0.9rem;
+  color: var(--ink-2);
+  min-height: 1.2em;
+}
