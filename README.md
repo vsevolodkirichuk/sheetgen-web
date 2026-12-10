@@ -18,8 +18,9 @@
 
 - Презентация (этап 1): https://vsevolodkirichuk.github.io/sheetgen-web/docs/Sheetgen_Web_Этап1.pdf (файл: `docs/Sheetgen_Web_Этап1.pdf`)
 - Лендинг (этап 2): https://vsevolodkirichuk.github.io/sheetgen-web/
-- Приложение (GitHub Pages): https://vsevolodkirichuk.github.io/sheetgen-web/app/
-- Backend API / Full-stack (Cloudflare Tunnel с локальной машины): запускается командой `cloudflared tunnel --protocol http2 --url http://127.0.0.1:3001` (актуальный URL указывается перед проверкой; healthcheck — `<API_URL>/api/health`)
+- Приложение (full-stack на Render, same-origin — работает во всех браузерах, включая Safari): https://sheetgen-web.onrender.com/app/
+- Приложение (статика на GitHub Pages, подключается к API через переменную репозитория `vars.VITE_API_URL`): https://vsevolodkirichuk.github.io/sheetgen-web/app/
+- Backend API (Render Free, `GENERATOR_MODE=mock`): https://sheetgen-web.onrender.com (healthcheck: https://sheetgen-web.onrender.com/api/health; сервис засыпает после 15 мин простоя — холодный старт ~30–50 с, диск эфемерный, демо-аккаунт пересоздаётся автоматически; для реального Python-воркера OpenCASCADE используется локальный запуск `./scripts/start-mac.sh`)
 - Репозиторий: https://github.com/vsevolodkirichuk/sheetgen-web
 
 **Демо-аккаунт** (создаётся автоматически при `SEED_DEMO=true` с тремя стартовыми чертежами):
@@ -257,6 +258,16 @@ docker compose up --build
 # http://localhost:3001/app/
 ```
 
+### Вариант 4. Облачный деплой на Render (Free tier)
+
+Рабочий сервис развёрнут как Node Web Service (`sheetgen-web`) из ветки `main`:
+
+- **Build Command:** `npm --prefix backend ci && npm --prefix backend run build && npm --prefix frontend ci && BASE_PATH=/app/ npm --prefix frontend run build`
+- **Start Command:** `node backend/dist/index.js`
+- **Переменные окружения:** `NODE_VERSION=24`, `JWT_SECRET` *(сгенерированный секрет)*, `GENERATOR_MODE=mock`, `COOKIE_SAMESITE=none`, `COOKIE_SECURE=true`, `CORS_ORIGIN=https://vsevolodkirichuk.github.io`, `SEED_DEMO=true`, `SERVE_STATIC=true`.
+
+Из-за лимита памяти Free-тарифа (512 МБ) на Render включён `GENERATOR_MODE=mock`; диск эфемерный (SQLite пересоздаётся при редеплое/перезапуске, демо-пользователь добавляется заново), а после 15 минут простоя инстанс засыпает (перед проверкой удобно открыть `/api/health`).
+
 ---
 
 ## Тестирование
@@ -320,7 +331,7 @@ npm run test:e2e
 - **Изолированный subprocess для Python `sheetgen`** — вычисления OpenCASCADE нельзя прервать внутри одного процесса и на битой геометрии возможен аварийный выход; отдельный процесс с `SIGKILL` по таймауту и повтором `--poly` защищает веб-сервер от зависаний и падений.
 - **DI через `thunk.extraArgument` в Redux Toolkit** — переход этапа 3 → этап 4 свелся к добавлению `httpApi.ts` и замене одной строки в `frontend/src/api/index.ts`, при этом все существующие unit-тесты с мок-API продолжили работать без изменений.
 - **Vitest вместо Jest** — совместимое с Jest API при едином конфиге с Vite (`vite.config.ts`), мгновенной поддержке TypeScript/ESM и CSS Modules.
-- **`SERVE_STATIC=true`** — позволяет на одном URL Cloudflare Tunnel раздавать и интерфейс, и API/WebSocket без проблем с cross-site cookies, сохраняя при этом отдельный деплой статики на GitHub Pages.
+- **`SERVE_STATIC=true`** — позволяет на одном URL (Render, локальный запуск или Cloudflare Tunnel) раздавать и интерфейс, и API/WebSocket без проблем с cross-site cookies, сохраняя при этом отдельный деплой статики на GitHub Pages.
 
 ## Лицензии и шрифты
 
