@@ -1,4 +1,4 @@
-import { createMockApi } from './mockApi';
+import { createHttpApi } from './httpApi';
 
-/** Единственный экземпляр API. На этапе 4 здесь появится HTTP-клиент с тем же интерфейсом. */
-export const api = createMockApi();
+/** Единственный экземпляр HTTP-клиента API (URL задаётся через VITE_API_URL). */
+export const api = createHttpApi(import.meta.env.VITE_API_URL ?? '');

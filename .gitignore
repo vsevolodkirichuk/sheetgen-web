@@ -1,3 +1,11 @@
 .DS_Store
 node_modules/
+dist/
 *.log
+.env
+backend/data/
+worker/**/__pycache__/
+*.pyc
+storybook-static/
+playwright-report/
+test-results/

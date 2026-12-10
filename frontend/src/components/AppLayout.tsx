@@ -1,13 +1,26 @@
-import { NavLink, Outlet } from 'react-router-dom';
-import { ButtonLink } from './ui/Button';
+import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { useAppDispatch, useAppSelector } from '../app/hooks';
+import { logoutUser, selectUser } from '../features/auth/authSlice';
+import { resetFilters } from '../features/drawings/filtersSlice';
+import { Button, ButtonLink } from './ui/Button';
 import styles from './AppLayout.module.css';
 
 const LANDING_URL = 'https://vsevolodkirichuk.github.io/sheetgen-web/';
 const REPO_URL = 'https://github.com/vsevolodkirichuk/sheetgen-web';
 
 export function AppLayout() {
+  const dispatch = useAppDispatch();
+  const navigate = useNavigate();
+  const user = useAppSelector(selectUser);
+
   const navClass = ({ isActive }: { isActive: boolean }) =>
     isActive ? `${styles.navLink} ${styles.active}` : styles.navLink;
+
+  const handleLogout = async () => {
+    await dispatch(logoutUser());
+    dispatch(resetFilters());
+    navigate('/login', { replace: true });
+  };
 
   return (
     <div className={styles.shell}>
@@ -25,16 +38,32 @@ export function AppLayout() {
             <span className={styles.brandName}>Sheetgen Web</span>
           </NavLink>
           <nav aria-label="Основное меню" className={styles.nav}>
-            <NavLink to="/" end className={navClass}>
-              Мои чертежи
-            </NavLink>
+            {user && (
+              <NavLink to="/" end className={navClass}>
+                Мои чертежи
+              </NavLink>
+            )}
             <NavLink to="/about" className={navClass}>
               О проекте
             </NavLink>
           </nav>
-          <ButtonLink to="/new" size="sm" className={styles.cta}>
-            Новый чертёж
-          </ButtonLink>
+          <div className={styles.cta}>
+            {user ? (
+              <>
+                <ButtonLink to="/new" size="sm">
+                  Новый чертёж
+                </ButtonLink>
+                <span className={styles.userName}>{user.name}</span>
+                <Button variant="ghost" size="sm" onClick={handleLogout}>
+                  Выйти
+                </Button>
+              </>
+            ) : (
+              <ButtonLink to="/login" size="sm" variant="secondary">
+                Войти
+              </ButtonLink>
+            )}
+          </div>
         </div>
       </header>
 
@@ -43,7 +72,7 @@ export function AppLayout() {
       </main>
 
       <footer className={styles.footer}>
-        <span>Sheetgen Web — MVP, этап 3. Данные хранятся в этом браузере.</span>
+        <span>Sheetgen Web — full-stack приложение (Fastify, SQLite, sheetgen, WebSocket).</span>
         <span className={styles.footerLinks}>
           <a href={LANDING_URL}>О сервисе</a>
           <a href={REPO_URL}>Исходный код</a>

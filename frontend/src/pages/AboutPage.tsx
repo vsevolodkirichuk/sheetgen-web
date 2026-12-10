@@ -1,41 +1,32 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
-import { FAIL_KEY } from '../api/mockApi';
-import { useAppDispatch } from '../app/hooks';
 import { Button } from '../components/ui/Button';
-import { fetchDrawings } from '../features/drawings/drawingsSlice';
-import { resetFilters } from '../features/drawings/filtersSlice';
+import type { HealthStatus } from '../domain/types';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import styles from './AboutPage.module.css';
 
-const readFlag = () => {
-  try {
-    return localStorage.getItem(FAIL_KEY) === '1';
-  } catch {
-    return false;
-  }
-};
-
 export function AboutPage() {
   useDocumentTitle('О проекте');
-  const dispatch = useAppDispatch();
-  const [failNetwork, setFailNetwork] = useState(readFlag);
-  const [message, setMessage] = useState('');
+  const [health, setHealth] = useState<HealthStatus | null>(null);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
 
-  const toggleFailure = (on: boolean) => {
-    api.setNetworkFailure(on);
-    setFailNetwork(on);
-    setMessage(
-      on ? 'Сбой сети включён: запросы к API будут завершаться ошибкой.' : 'Сбой сети выключен.',
-    );
-  };
+  const checkHealth = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      setHealth(await api.getHealth());
+    } catch (e) {
+      setHealth(null);
+      setError(e instanceof Error ? e.message : 'Сервер недоступен.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
-  const resetData = () => {
-    api.reset();
-    dispatch(resetFilters());
-    dispatch(fetchDrawings());
-    setMessage('Демо-данные восстановлены: в списке снова три чертежа-примера.');
-  };
+  useEffect(() => {
+    void checkHealth();
+  }, [checkHealth]);
 
   return (
     <article className={styles.page} aria-labelledby="page-title">
@@ -46,33 +37,36 @@ export function AboutPage() {
       <section className={styles.block}>
         <p className={styles.lead}>
           Sheetgen Web строит чертёж детали по её 3D-модели: виды и разрезы, размеры, рамку и
-          основную надпись по ГОСТ, ISO или ASME. Это учебный проект курса веб-разработки МФТИ,
-          2026.
+          основную надпись по ГОСТ, ISO или ASME. Учебный проект курса веб-разработки МФТИ, 2026.
         </p>
       </section>
 
-      <section className={styles.block} aria-labelledby="mvp-title">
-        <h2 id="mvp-title" className="section-title">
-          Что работает в этой версии
+      <section className={styles.block} aria-labelledby="arch-title">
+        <h2 id="arch-title" className="section-title">
+          Архитектура
         </h2>
         <ul className={styles.list}>
           <li>
-            Создание чертежа по своей модели или детали из примеров, проверка файла и полей формы.
+            <strong>Frontend:</strong> React 18, TypeScript, Redux Toolkit (
+            <code>createAsyncThunk</code>, <code>createEntityAdapter</code>,{' '}
+            <code>createSelector</code>), React Router v6, CSS Modules.
           </li>
           <li>
-            Построение со статусами «в очереди → строится → готово» и ошибкой генератора на реальной
-            детали.
+            <strong>Backend:</strong> собственный REST API на Node.js + Fastify + TypeScript,
+            разделённый на маршруты, сервисы и репозитории; валидация <code>zod</code>, постоянная
+            база SQLite.
           </li>
-          <li>Просмотр листа с масштабом, слои на листе фланца, скачивание PNG и SVG.</li>
           <li>
-            Изменение параметров с перестроением и историей, удаление, поиск и фильтры в списке.
+            <strong>Обработка CAD-файлов:</strong> загруженные STEP/IGES сохраняются по SHA-1 и
+            передаются в изолированный Python-воркер <code>sheetgen</code> (OpenCASCADE) с таймаутом
+            90 с, повтором в полигональном режиме и кэшем по <code>(sha1, параметры)</code>.
+          </li>
+          <li>
+            <strong>Реальное время и доступ:</strong> обновления этапов приходят по WebSocket{' '}
+            <code>/ws/drawings/:id</code> (с резервным опросом); авторизация на JWT в{' '}
+            <code>httpOnly</code>-cookie разделяет чертежи между пользователями.
           </li>
         </ul>
-        <p className="muted">
-          Сервера пока нет: данные хранятся в этом браузере, а построение имитируется. Листы деталей
-          из примеров — настоящие результаты генератора sheetgen. Свою модель он начнёт обрабатывать
-          на этапе 4.
-        </p>
       </section>
 
       <section className={styles.block} aria-labelledby="limits-title">
@@ -81,36 +75,27 @@ export function AboutPage() {
         </h2>
         <p className="muted">
           Лучше всего получаются тела вращения, плиты и кронштейны с отверстиями, корпусные детали
-          средней сложности. Пока не строятся местные и ступенчатые разрезы, таблицы зубчатых колёс,
-          знаки зенковки и цековки. На сложных деталях размеров бывает больше, чем поставил бы
-          конструктор.
+          средней сложности (в файле должно быть ровно одно твёрдое тело). Пока не строятся местные
+          и ступенчатые разрезы, таблицы зубчатых колёс, знаки зенковки и цековки.
         </p>
       </section>
 
-      <section className={`${styles.block} ${styles.dev}`} aria-labelledby="dev-title">
-        <h2 id="dev-title" className="section-title">
-          Для проверки состояний интерфейса
+      <section className={`${styles.block} ${styles.dev}`} aria-labelledby="status-title">
+        <h2 id="status-title" className="section-title">
+          Состояние сервера
         </h2>
-        <label className={styles.toggle}>
-          <input
-            type="checkbox"
-            checked={failNetwork}
-            onChange={(e) => toggleFailure(e.target.checked)}
-          />
-          Имитировать сбой сети
-        </label>
-        <p className="muted">
-          Когда включено, каждый запрос к API завершается ошибкой — так видно экраны ошибок и кнопку
-          «Повторить».
+        <p role="status" aria-live="polite" className={styles.message}>
+          {loading
+            ? 'Проверка подключения к API…'
+            : health
+              ? `API онлайн · БД: ${health.db} · режим генератора: ${health.generatorMode === 'python' ? 'sheetgen (OpenCASCADE)' : 'mock'}`
+              : `Нет связи с API: ${error}`}
         </p>
         <div>
-          <Button variant="secondary" onClick={resetData}>
-            Восстановить демо-данные
+          <Button variant="secondary" size="sm" onClick={checkHealth} loading={loading}>
+            Проверить снова
           </Button>
         </div>
-        <p role="status" aria-live="polite" className={styles.message}>
-          {message}
-        </p>
       </section>
     </article>
   );

@@ -71,7 +71,16 @@ export function SheetViewer({ label, raster, svg, layers, onLayersChange }: Shee
       >
         <div className={styles.sheet} style={{ width: `${zoom * (raster?.portrait ? 62 : 100)}%` }}>
           {raster && (
-            <img src={zoom > 1 ? raster.full : raster.preview} alt={label} className={styles.img} />
+            <img
+              src={zoom > 1 ? raster.full : raster.preview}
+              alt={label}
+              className={styles.img}
+              crossOrigin={
+                (zoom > 1 ? raster.full : raster.preview).startsWith('http')
+                  ? 'use-credentials'
+                  : undefined
+              }
+            />
           )}
           {svg && (
             <div

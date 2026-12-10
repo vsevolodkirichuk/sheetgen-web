@@ -1,10 +1,11 @@
 import { combineReducers, configureStore } from '@reduxjs/toolkit';
 import type { DrawingsApi } from '../api/types';
+import auth from '../features/auth/authSlice';
 import catalog from '../features/catalog/catalogSlice';
 import drawings from '../features/drawings/drawingsSlice';
 import filters from '../features/drawings/filtersSlice';
 
-export const rootReducer = combineReducers({ drawings, filters, catalog });
+export const rootReducer = combineReducers({ auth, drawings, filters, catalog });
 
 export type RootState = ReturnType<typeof rootReducer>;
 

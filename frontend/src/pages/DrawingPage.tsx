@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { api } from '../api';
 import { useAppDispatch, useAppSelector } from '../app/hooks';
 import { JobHistory } from '../components/JobHistory';
 import { JobProgress } from '../components/JobProgress';
@@ -15,15 +16,15 @@ import { STANDARD_LABEL } from '../domain/reference';
 import { rasterSheetFor, vectorSheetFor } from '../domain/render';
 import { sampleById, sampleIso } from '../domain/samples';
 import { ALL_LAYERS_ON, type LayerState } from '../domain/sheetSvg';
-import { latestJob } from '../domain/types';
+import { latestJob, type LayersSummary } from '../domain/types';
 import { deleteDrawing, fetchDrawing, resetRemoveState } from '../features/drawings/drawingsSlice';
 import {
   selectDetailStatus,
   selectDrawingById,
   selectRemoveState,
 } from '../features/drawings/selectors';
-import { usePolling } from '../hooks/usePolling';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { useDrawingSocket } from '../hooks/useDrawingSocket';
 import styles from './DrawingPage.module.css';
 
 export function DrawingPage() {
@@ -36,17 +37,37 @@ export function DrawingPage() {
   const remove = useAppSelector(selectRemoveState);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [layers, setLayers] = useState<LayerState>(ALL_LAYERS_ON);
+  const [layersSummary, setLayersSummary] = useState<LayersSummary | null>(null);
 
   const job = drawing ? latestJob(drawing) : undefined;
   const running = !!job && !isFinal(job.status);
   useDocumentTitle(drawing?.params.titleBlock.name ?? 'Чертёж');
 
   useEffect(() => {
-    dispatch(fetchDrawing(id));
+    void dispatch(fetchDrawing(id));
     dispatch(resetRemoveState());
   }, [dispatch, id]);
 
-  usePolling(() => dispatch(fetchDrawing(id)), 1000, running);
+  useDrawingSocket(id, running);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (job?.status === 'ok' && job.result?.kind === 'generated' && job.result.hasLayers) {
+      api
+        .getLayers(id, job.id)
+        .then((data) => {
+          if (!cancelled) setLayersSummary(data);
+        })
+        .catch(() => {
+          if (!cancelled) setLayersSummary(null);
+        });
+    } else {
+      setLayersSummary(null);
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [id, job?.id, job?.status, job?.result?.kind, job?.result?.hasLayers]);
 
   const svg = useMemo(
     () => (job?.status === 'ok' && job.result?.kind === 'vector' ? vectorSheetFor(job) : undefined),
@@ -89,6 +110,23 @@ export function DrawingPage() {
   const sample = drawing.part.sampleId ? sampleById(drawing.part.sampleId) : undefined;
   const label = `Лист «${tb.name}», ${STANDARD_LABEL[drawing.params.standard]}`;
 
+  const rasterProps =
+    job?.status === 'ok' && job.result
+      ? job.result.kind === 'generated'
+        ? {
+            preview: api.fileUrl(drawing.id, 'preview.png', job.id),
+            full: api.fileUrl(drawing.id, 'sheet.png', job.id),
+            portrait: job.result.orientation === 'portrait',
+          }
+        : job.result.kind === 'raster'
+          ? {
+              preview: rasterSheetFor(job, 'preview'),
+              full: rasterSheetFor(job, 'full'),
+              portrait: job.result.orientation === 'portrait',
+            }
+          : undefined
+      : undefined;
+
   return (
     <article className={styles.page} aria-labelledby="page-title">
       <div className={styles.head}>
@@ -124,7 +162,7 @@ export function DrawingPage() {
 
       {location.state?.created && running && (
         <p className={styles.flash} role="status">
-          Чертёж создан и поставлен в очередь.
+          Чертёж создан и поставлен в очередь. Статус обновляется в реальном времени по WebSocket.
         </p>
       )}
       {detail?.status === 'failed' && detail.error && detail.error.code !== 'not_found' && (
@@ -158,19 +196,16 @@ export function DrawingPage() {
           <SheetViewer
             label={label}
             svg={svg}
-            raster={
-              job.result.kind === 'raster'
-                ? {
-                    preview: rasterSheetFor(job, 'preview'),
-                    full: rasterSheetFor(job, 'full'),
-                    portrait: job.result.orientation === 'portrait',
-                  }
-                : undefined
-            }
+            raster={rasterProps}
             layers={job.result.kind === 'vector' ? layers : undefined}
             onLayersChange={job.result.kind === 'vector' ? setLayers : undefined}
           />
-          <ResultPanel drawing={drawing} job={job} layers={layers} />
+          <ResultPanel
+            drawing={drawing}
+            job={job}
+            layers={layers}
+            layersSummary={layersSummary}
+          />
         </div>
       )}
 
@@ -202,6 +237,14 @@ export function DrawingPage() {
                   {drawing.part.source === 'sample' ? 'Деталь из примеров' : 'Загружена вами'}
                 </dd>
               </div>
+              {drawing.part.sha1 && !drawing.part.sha1.startsWith('sample:') && (
+                <div>
+                  <dt>SHA-1</dt>
+                  <dd>
+                    <code>{drawing.part.sha1.slice(0, 12)}</code>
+                  </dd>
+                </div>
+              )}
               {sample && sample.kind === 'raster' && (
                 <div>
                   <dt>Граней, отверстий</dt>
@@ -225,7 +268,7 @@ export function DrawingPage() {
         onConfirm={handleDelete}
         onCancel={() => setConfirmOpen(false)}
       >
-        <p>Лист и вся история построений будут удалены. Модель придётся загрузить заново.</p>
+        <p>Лист, файлы и вся история построений будут удалены с сервера.</p>
         {remove.status === 'failed' && remove.error && (
           <p className={styles.dialogError}>{remove.error.message}</p>
         )}

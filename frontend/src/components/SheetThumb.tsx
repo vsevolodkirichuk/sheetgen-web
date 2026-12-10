@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
-import { sampleIso } from '../domain/samples';
+import { api } from '../api';
 import { rasterSheetFor, svgDataUrl, vectorSheetFor } from '../domain/render';
+import { sampleIso } from '../domain/samples';
 import type { Drawing } from '../domain/types';
 import { latestJob } from '../domain/types';
 import styles from './SheetThumb.module.css';
@@ -10,17 +11,21 @@ export function SheetThumb({ drawing }: { drawing: Drawing }) {
   const job = latestJob(drawing);
   const src = useMemo(() => {
     if (job?.status === 'ok' && job.result) {
+      if (job.result.kind === 'generated') {
+        return api.fileUrl(drawing.id, 'preview.png', job.id);
+      }
       return job.result.kind === 'vector'
         ? svgDataUrl(vectorSheetFor(job))
         : rasterSheetFor(job, 'thumb');
     }
     return null;
-  }, [job]);
+  }, [drawing.id, job]);
 
   if (src) {
+    const crossOrigin = src.startsWith('http') ? 'use-credentials' : undefined;
     return (
       <div className={styles.thumb}>
-        <img src={src} alt="" loading="lazy" />
+        <img src={src} alt="" loading="lazy" crossOrigin={crossOrigin} />
       </div>
     );
   }

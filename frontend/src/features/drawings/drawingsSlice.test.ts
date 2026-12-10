@@ -17,6 +17,11 @@ const networkError: ApiError = { status: 0, code: 'network', message: 'Серв�
 function fakeApi(overrides: Partial<DrawingsApi> = {}): DrawingsApi {
   const fail = () => Promise.reject(networkError);
   return {
+    getHealth: fail,
+    getMe: fail,
+    register: fail,
+    login: fail,
+    logout: fail,
     listSamples: fail,
     uploadPart: fail,
     partFromSample: fail,
@@ -25,6 +30,9 @@ function fakeApi(overrides: Partial<DrawingsApi> = {}): DrawingsApi {
     createDrawing: fail,
     updateDrawing: fail,
     deleteDrawing: fail,
+    getLayers: fail,
+    fileUrl: (id, name) => `/api/drawings/${id}/files/${name}`,
+    wsUrl: () => null,
     ...overrides,
   };
 }

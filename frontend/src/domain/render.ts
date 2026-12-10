@@ -23,7 +23,7 @@ export function vectorSheetFor(job: GenerationJob, layers?: LayerState, forExpor
 }
 
 export const rasterSheetFor = (job: GenerationJob, size: 'thumb' | 'preview' | 'full') =>
-  job.result ? sampleImage(job.result.sampleId, size) : '';
+  job.result?.sampleId ? sampleImage(job.result.sampleId, size) : '';
 
 export const safeFileName = (s: string) =>
   (s.trim() || 'drawing')

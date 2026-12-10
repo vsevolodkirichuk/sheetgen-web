@@ -74,6 +74,17 @@
 
 .cta {
   margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.userName {
+  font-size: 0.9rem;
+  color: var(--ink-2);
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .main {
@@ -114,6 +125,9 @@
   }
   .brandName {
     font-size: 1.2rem;
+  }
+  .userName {
+    display: none;
   }
   .nav {
     order: 3;

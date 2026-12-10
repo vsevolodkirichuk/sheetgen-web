@@ -1,6 +1,8 @@
 import { useState } from 'react';
+import { api } from '../api';
+import type { SheetFileName } from '../api/types';
 import { formatMass, formatSeconds } from '../domain/format';
-import { OUTPUTS, ORIENTATION_LABEL, STANDARD_LABEL } from '../domain/reference';
+import { ORIENTATION_LABEL, OUTPUTS, STANDARD_LABEL } from '../domain/reference';
 import {
   downloadBlob,
   imageToPng,
@@ -10,7 +12,7 @@ import {
   vectorSheetFor,
 } from '../domain/render';
 import type { LayerState } from '../domain/sheetSvg';
-import type { Drawing, GenerationJob, OutputFormat } from '../domain/types';
+import type { Drawing, GenerationJob, LayersSummary, OutputFormat, SheetResult } from '../domain/types';
 import { Button } from './ui/Button';
 import styles from './ResultPanel.module.css';
 
@@ -18,19 +20,28 @@ interface ResultPanelProps {
   drawing: Drawing;
   job: GenerationJob;
   layers: LayerState;
+  layersSummary?: LayersSummary | null;
 }
 
 type Availability = { ok: true } | { ok: false; reason: string };
 
-function availability(format: OutputFormat, kind: 'raster' | 'vector'): Availability {
-  if (format === 'pdf') return { ok: false, reason: 'PDF собирает сервер — появится на этапе 4.' };
-  if (format === 'svg' && kind === 'raster') {
+function availability(format: OutputFormat, result: SheetResult): Availability {
+  if (result.kind === 'generated') {
+    const allowed = result.availableFormats ?? ['png'];
+    if (allowed.includes(format)) return { ok: true };
+    return { ok: false, reason: `Формат ${format.toUpperCase()} не был запрошен при построении.` };
+  }
+  if (format === 'pdf') {
+    if (result.availableFormats?.includes('pdf')) return { ok: true };
+    return { ok: false, reason: 'Для архивного растрового примера PDF не сохранён.' };
+  }
+  if (format === 'svg' && result.kind === 'raster') {
     return { ok: false, reason: 'Для листов из архива есть только растровое изображение.' };
   }
   return { ok: true };
 }
 
-export function ResultPanel({ drawing, job, layers }: ResultPanelProps) {
+export function ResultPanel({ drawing, job, layers, layersSummary }: ResultPanelProps) {
   const [busy, setBusy] = useState<OutputFormat | null>(null);
   const [message, setMessage] = useState('');
   const result = job.result;
@@ -40,11 +51,23 @@ export function ResultPanel({ drawing, job, layers }: ResultPanelProps) {
     `${drawing.params.titleBlock.designation || drawing.params.titleBlock.name}_${job.params.standard}`,
   );
 
+  const downloadFromServer = async (name: SheetFileName, targetName: string) => {
+    const res = await fetch(api.fileUrl(drawing.id, name, job.id, true), {
+      credentials: 'include',
+    });
+    if (!res.ok) throw new Error(`Сервер вернул HTTP ${res.status} при скачивании.`);
+    downloadBlob(await res.blob(), targetName);
+  };
+
   const download = async (format: OutputFormat) => {
     setBusy(format);
     setMessage('');
     try {
-      if (format === 'svg') {
+      if (result.kind === 'generated') {
+        await downloadFromServer(`sheet.${format}`, `${base}.${format}`);
+      } else if (format === 'pdf') {
+        await downloadFromServer('sheet.pdf', `${base}.pdf`);
+      } else if (format === 'svg') {
         const svg = vectorSheetFor(job, layers, true);
         downloadBlob(
           new Blob([`<?xml version="1.0" encoding="UTF-8"?>\n${svg}`], { type: 'image/svg+xml' }),
@@ -76,8 +99,10 @@ export function ResultPanel({ drawing, job, layers }: ResultPanelProps) {
     ['Видов', String(result.views)],
     ['Размеров', String(result.dimensions)],
     ['Масса', formatMass(result.massKg)],
-    ['Построение', formatSeconds(result.totalSeconds)],
+    ['Построение', result.cached ? 'из кэша' : formatSeconds(result.totalSeconds)],
   ];
+  if (result.poly) facts.push(['HLR', 'полигональный']);
+  if (layersSummary) facts.push(['Примитивов', String(layersSummary.totalPrimitives)]);
 
   const requested = OUTPUTS.filter((o) => job.params.outputs.includes(o.id));
 
@@ -100,10 +125,18 @@ export function ResultPanel({ drawing, job, layers }: ResultPanelProps) {
         </ul>
       )}
 
+      {layersSummary && (
+        <p className={styles.why}>
+          Слои листа: видимых {layersSummary.layers.visible}, скрытых {layersSummary.layers.hidden},
+          осевых {layersSummary.layers.center}, размеров {layersSummary.layers.dims}, штриховки{' '}
+          {layersSummary.layers.hatch}.
+        </p>
+      )}
+
       <div className={styles.downloads}>
         <h2 className="section-title">Скачать</h2>
         {requested.map((o) => {
-          const a = availability(o.id, result.kind);
+          const a = availability(o.id, result);
           return (
             <div key={o.id} className={styles.download}>
               <Button

@@ -245,6 +245,40 @@ export function createMockApi(options: MockApiOptions = {}): DrawingsApi & {
   };
 
   return {
+    getHealth: () =>
+      respond(() => ({
+        status: 'ok' as const,
+        generatorMode: 'mock' as const,
+        db: 'ok' as const,
+        timestamp: new Date(now()).toISOString(),
+      })),
+
+    getMe: () =>
+      respond(() => ({
+        id: 'usr_demo',
+        email: 'demo@sheetgen.local',
+        name: 'Демо-пользователь',
+        createdAt: new Date(now()).toISOString(),
+      })),
+
+    register: ({ email, name }) =>
+      respond(() => ({
+        id: uid('usr'),
+        email,
+        name,
+        createdAt: new Date(now()).toISOString(),
+      })),
+
+    login: ({ email }) =>
+      respond(() => ({
+        id: 'usr_demo',
+        email,
+        name: 'Демо-пользователь',
+        createdAt: new Date(now()).toISOString(),
+      })),
+
+    logout: () => respond(() => undefined),
+
     listSamples: () => respond(() => SAMPLES),
 
     uploadPart: (file) =>
@@ -343,6 +377,16 @@ export function createMockApi(options: MockApiOptions = {}): DrawingsApi & {
         db.drawings.splice(index, 1);
         save(db);
       }),
+
+    getLayers: () =>
+      respond(() => {
+        throw err(404, 'not_found', 'Слои недоступны в мок-режиме.');
+      }),
+
+    fileUrl: (drawingId, name, jobId) =>
+      `/api/drawings/${drawingId}/files/${name}${jobId ? `?jobId=${jobId}` : ''}`,
+
+    wsUrl: () => null,
 
     reset: () => {
       storage.removeItem(DB_KEY);

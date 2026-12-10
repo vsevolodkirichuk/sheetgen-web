@@ -2,10 +2,18 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
-// BASE_PATH задаётся при сборке для GitHub Pages: /sheetgen-web/app/
+const proxyTarget = process.env.VITE_DEV_PROXY ?? 'http://127.0.0.1:3001';
+
+// BASE_PATH задаётся при сборке для GitHub Pages (/sheetgen-web/app/) или сервера (/app/)
 export default defineConfig({
   base: process.env.BASE_PATH ?? '/',
   plugins: [react()],
+  server: {
+    proxy: {
+      '/api': { target: proxyTarget, changeOrigin: true },
+      '/ws': { target: proxyTarget.replace(/^http/, 'ws'), ws: true },
+    },
+  },
   test: {
     environment: 'jsdom',
     globals: true,

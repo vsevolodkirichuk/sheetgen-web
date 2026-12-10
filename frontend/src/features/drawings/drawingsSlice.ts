@@ -1,6 +1,7 @@
-import { createEntityAdapter, createSlice } from '@reduxjs/toolkit';
+import { createEntityAdapter, createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import { createAppAsyncThunk } from '../../app/thunk';
 import { toApiError } from '../../api/types';
+import { logoutUser } from '../auth/authSlice';
 import type {
   ApiError,
   CreateDrawingInput,
@@ -131,6 +132,10 @@ const drawingsSlice = createSlice({
     resetRemoveState(state) {
       state.remove = idle();
     },
+    drawingPushed(state, action: PayloadAction<Drawing>) {
+      state.detail[action.payload.id] = { status: 'succeeded', error: null };
+      drawingsAdapter.upsertOne(state, action.payload);
+    },
   },
   extraReducers: (builder) => {
     builder
@@ -198,9 +203,16 @@ const drawingsSlice = createSlice({
       })
       .addCase(deleteDrawing.rejected, (state, action) => {
         state.remove = { status: 'failed', error: action.payload ?? toApiError(action.error) };
+      })
+      .addCase(logoutUser.fulfilled, (state) => {
+        drawingsAdapter.removeAll(state);
+        state.list = idle();
+        state.detail = {};
+        state.save = idle();
+        state.remove = idle();
       });
   },
 });
 
-export const { resetSaveState, resetRemoveState } = drawingsSlice.actions;
+export const { resetSaveState, resetRemoveState, drawingPushed } = drawingsSlice.actions;
 export default drawingsSlice.reducer;

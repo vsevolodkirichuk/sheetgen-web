@@ -1,5 +1,5 @@
-/* Модель данных приложения. Повторяет сущности из защиты идеи: Part, Drawing, GenerationJob.
- * На этапе 4 те же типы будут описывать ответы REST API. */
+/* Модель данных приложения. Совпадает с сущностями REST API на сервере:
+ * User, Part, Drawing, GenerationJob. */
 
 export type Standard = 'GOST' | 'ISO' | 'ASME';
 export type SheetFormat = 'auto' | 'A4' | 'A3' | 'A2' | 'A1';
@@ -14,6 +14,45 @@ export type MaterialId =
   | 'brass'
   | 'bronze'
   | 'caprolon';
+
+export interface User {
+  id: string;
+  email: string;
+  name: string;
+  createdAt: string;
+}
+
+export interface RegisterInput {
+  name: string;
+  email: string;
+  password: string;
+}
+
+export interface LoginInput {
+  email: string;
+  password: string;
+}
+
+export interface HealthStatus {
+  status: 'ok';
+  generatorMode: 'python' | 'mock';
+  db: 'ok';
+  timestamp: string;
+}
+
+export interface LayersSummary {
+  widthMm: number;
+  heightMm: number;
+  totalPrimitives: number;
+  layers: {
+    visible: number;
+    hidden: number;
+    center: number;
+    dims: number;
+    hatch: number;
+    frame: number;
+  };
+}
 
 export interface TitleBlock {
   name: string;
@@ -39,6 +78,7 @@ export interface Part {
   source: PartSource;
   filename: string;
   sizeBytes: number;
+  sha1?: string;
   /** Для деталей из набора примеров — ссылка на каталог. */
   sampleId?: string;
   createdAt: string;
@@ -48,9 +88,10 @@ export type JobStatus = 'queued' | 'running' | 'ok' | 'error';
 export type JobStage = 'queued' | 'views' | 'dimensions' | 'layout' | 'render';
 
 export interface SheetResult {
-  kind: 'raster' | 'vector';
-  /** Деталь каталога, чей лист показан. */
-  sampleId: string;
+  kind: 'raster' | 'vector' | 'generated';
+  /** Деталь каталога, чей лист показан (для raster/vector). */
+  sampleId?: string;
+  profile?: string;
   sheet: Exclude<SheetFormat, 'auto'>;
   orientation: Exclude<Orientation, 'auto'>;
   scale: string;
@@ -58,7 +99,11 @@ export interface SheetResult {
   dimensions: number;
   massKg: number | null;
   totalSeconds: number;
-  /** Расхождения с тем, что просил пользователь (формат, ориентация, пример вместо своей детали). */
+  availableFormats?: OutputFormat[];
+  cached?: boolean;
+  poly?: boolean;
+  hasLayers?: boolean;
+  /** Расхождения с тем, что просил пользователь (формат, ориентация, режим HLR). */
   notes: string[];
 }
 
@@ -72,7 +117,10 @@ export interface GenerationJob {
   id: string;
   status: JobStatus;
   stage: JobStage;
+  attempt?: number;
+  poly?: boolean;
   createdAt: string;
+  startedAt?: string;
   finishedAt?: string;
   /** Параметры, с которыми запускалось построение. */
   params: DrawingParams;
@@ -104,7 +152,7 @@ export type FieldErrors = Partial<Record<string, string>>;
 
 export interface ApiError {
   status: number;
-  code: 'network' | 'validation' | 'not_found' | 'server';
+  code: 'network' | 'validation' | 'not_found' | 'unauthorized' | 'conflict' | 'server';
   message: string;
   fieldErrors?: FieldErrors;
 }

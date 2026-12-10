@@ -1,0 +1,26 @@
+services:
+  sheetgen-web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        BASE_PATH: /app/
+        VITE_API_URL: ${VITE_API_URL:-}
+    ports:
+      - "${PORT:-3001}:3001"
+    environment:
+      PORT: 3001
+      JWT_SECRET: ${JWT_SECRET:-change-me-to-a-long-random-secret}
+      COOKIE_SAMESITE: ${COOKIE_SAMESITE:-lax}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3001,https://vsevolodkirichuk.github.io}
+      GENERATOR_MODE: ${GENERATOR_MODE:-python}
+      SHEETGEN_TIMEOUT_MS: ${SHEETGEN_TIMEOUT_MS:-90000}
+      SEED_DEMO: ${SEED_DEMO:-true}
+      SERVE_STATIC: ${SERVE_STATIC:-true}
+    volumes:
+      - sheetgen_data:/app/backend/data
+    restart: unless-stopped
+
+volumes:
+  sheetgen_data:
